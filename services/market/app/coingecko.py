@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import httpx
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception
 from .models import AssetSnapshot
 from .settings import settings
 
@@ -18,10 +18,18 @@ def _make_client() -> httpx.AsyncClient:
     )
 
 
+def _is_retryable(exc: BaseException) -> bool:
+    if isinstance(exc, httpx.TimeoutException):
+        return True
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in (429, 500, 502, 503, 504)
+    return False
+
+
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=1, max=8),
-    retry=retry_if_exception_type((httpx.TimeoutException, httpx.HTTPStatusError)),
+    retry=retry_if_exception(_is_retryable),
 )
 async def _search_coin_id(client: httpx.AsyncClient, query: str) -> str:
     resp = await client.get("/search", params={"query": query})
@@ -41,7 +49,7 @@ async def _search_coin_id(client: httpx.AsyncClient, query: str) -> str:
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=1, max=8),
-    retry=retry_if_exception_type((httpx.TimeoutException, httpx.HTTPStatusError)),
+    retry=retry_if_exception(_is_retryable),
 )
 async def _fetch_market_data(client: httpx.AsyncClient, coin_id: str) -> dict:
     resp = await client.get(

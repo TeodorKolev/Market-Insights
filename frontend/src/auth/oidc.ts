@@ -12,7 +12,7 @@ export const userManager = new UserManager({
   response_type: "code",
   scope: "openid profile email",
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
-  automaticSilentRenew: true,
+  automaticSilentRenew: false,
 });
 
 export async function getAccessToken(): Promise<string | null> {

@@ -34,8 +34,11 @@ export default function App() {
     );
   }
 
+  useEffect(() => {
+    if (user === null) userManager.signinRedirect();
+  }, [user]);
+
   if (user === null) {
-    userManager.signinRedirect();
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
         <p>Redirecting to login…</p>
