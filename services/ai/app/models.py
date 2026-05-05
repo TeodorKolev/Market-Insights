@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from sqlalchemy import String, DateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class Base(DeclarativeBase):
@@ -34,6 +34,8 @@ class AssetSnapshot(BaseModel):
 
 
 class AIPrediction(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     symbol: str
     sentiment: Literal["bullish", "bearish", "neutral"]
     summary: str

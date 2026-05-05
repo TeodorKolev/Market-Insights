@@ -9,6 +9,7 @@ export default function App() {
 
   const isCallback = window.location.pathname === "/callback";
 
+  // All hooks must be called before any early returns
   useEffect(() => {
     if (isCallback) return;
     userManager.getUser().then((u) => {
@@ -24,6 +25,11 @@ export default function App() {
     return () => userManager.events.removeUserLoaded(onUserLoaded);
   }, [isCallback]);
 
+  useEffect(() => {
+    if (user === null) userManager.signinRedirect();
+  }, [user]);
+
+  // Early returns after all hooks
   if (isCallback) return <CallbackPage />;
 
   if (user === undefined) {
@@ -33,10 +39,6 @@ export default function App() {
       </div>
     );
   }
-
-  useEffect(() => {
-    if (user === null) userManager.signinRedirect();
-  }, [user]);
 
   if (user === null) {
     return (

@@ -39,6 +39,12 @@ async def verify_token(
     token = credentials.credentials
     try:
         jwks = await _get_jwks()
+    except httpx.ConnectError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Cannot reach identity provider: {exc}",
+        )
+    try:
         payload = jwt.decode(
             token,
             jwks,

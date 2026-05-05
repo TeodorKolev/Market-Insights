@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class AssetSnapshot(BaseModel):
@@ -18,6 +18,8 @@ class AssetSnapshot(BaseModel):
 
 
 class AIPrediction(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     symbol: str
     sentiment: Literal["bullish", "bearish", "neutral"]
     summary: str
