@@ -1,0 +1,14 @@
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    keycloak_issuer: str = "http://keycloak:8080/realms/market-insights"
+    keycloak_client_id: str = "market-insights-frontend"
+    market_service_url: str = "http://market:8001"
+    ai_service_url: str = "http://ai:8002"
+
+    class Config:
+        env_file = ".env"
+
+
+settings = Settings()
