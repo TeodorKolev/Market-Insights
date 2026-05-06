@@ -38,16 +38,13 @@ async def get_market(
     return await _get_asset(get_client(), symbol.upper())
 
 
-@router.get("/api/predict/{symbol}", response_model=AIPrediction)
+@router.post("/api/predict", response_model=AIPrediction)
 async def get_prediction(
-    symbol: str,
+    asset: AssetSnapshot,
     _token: dict = Depends(verify_token),
 ):
-    client = get_client()
-    asset = await _get_asset(client, symbol.upper())
-
     try:
-        resp = await client.post(
+        resp = await get_client().post(
             f"{settings.ai_service_url}/predict",
             json=asset.model_dump(mode="json"),
             timeout=60.0,
