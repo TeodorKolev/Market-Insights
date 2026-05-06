@@ -16,7 +16,7 @@ export function DashboardPage({ user }: Props) {
   const [symbol, setSymbol] = useState<string | null>(null);
 
   const market = useMarketData(symbol);
-  const prediction = usePrediction(market.data ?? null);
+  const prediction = usePrediction(symbol);
 
   return (
     <div className="min-h-screen bg-slate-900">

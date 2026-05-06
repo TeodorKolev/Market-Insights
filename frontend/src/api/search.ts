@@ -12,15 +12,11 @@ export function useMarketData(symbol: string | null) {
   });
 }
 
-export function usePrediction(asset: AssetSnapshot | null) {
+export function usePrediction(symbol: string | null) {
   return useQuery<AIPrediction, Error>({
-    queryKey: ["prediction", asset?.symbol],
-    queryFn: () =>
-      apiFetch<AIPrediction>("/api/predict", {
-        method: "POST",
-        body: JSON.stringify(asset),
-      }),
-    enabled: !!asset,
+    queryKey: ["prediction", symbol],
+    queryFn: () => apiFetch<AIPrediction>(`/api/predict/${encodeURIComponent(symbol!)}`),
+    enabled: !!symbol,
     retry: 0,
     staleTime: 55 * 60_000,
   });
