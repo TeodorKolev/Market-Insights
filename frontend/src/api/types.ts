@@ -21,7 +21,3 @@ export interface AIPrediction {
   model_used: string;
 }
 
-export interface MarketInsightResponse {
-  asset: AssetSnapshot;
-  prediction: AIPrediction | null;
-}

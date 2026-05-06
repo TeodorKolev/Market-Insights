@@ -3,7 +3,7 @@ import { User } from "oidc-client-ts";
 import { SearchForm } from "../components/SearchForm";
 import { AssetCard } from "../components/AssetCard";
 import { PredictionCard } from "../components/PredictionCard";
-import { useMarketInsight } from "../api/search";
+import { useMarketData, usePrediction } from "../api/search";
 import { userManager } from "../auth/oidc";
 
 interface Props {
@@ -12,7 +12,9 @@ interface Props {
 
 export function DashboardPage({ user }: Props) {
   const [symbol, setSymbol] = useState<string | null>(null);
-  const { data, isLoading, isError, error } = useMarketInsight(symbol);
+
+  const market = useMarketData(symbol);
+  const prediction = usePrediction(symbol);
 
   return (
     <div style={{ minHeight: "100vh", background: "#f9fafb" }}>
@@ -49,47 +51,64 @@ export function DashboardPage({ user }: Props) {
       </header>
 
       <main style={{ maxWidth: 640, margin: "40px auto", padding: "0 16px" }}>
-        <SearchForm onSearch={setSymbol} isLoading={isLoading} />
+        <SearchForm onSearch={setSymbol} isLoading={market.isLoading} />
 
-        {isLoading && (
-          <p style={{ textAlign: "center", color: "#6b7280", marginTop: 32 }}>
-            Fetching market data…
-          </p>
-        )}
-
-        {isError && (
-          <div
-            style={{
-              marginTop: 20,
-              padding: 14,
-              background: "#fef2f2",
-              border: "1px solid #fca5a5",
-              borderRadius: 8,
-              color: "#dc2626",
-            }}
-          >
-            {error.message}
-          </div>
-        )}
-
-        {data && !isLoading && (
-          <div style={{ marginTop: 24 }}>
-            <AssetCard asset={data.asset} />
-            {data.prediction && <PredictionCard prediction={data.prediction} />}
-            {!data.prediction && (
-              <p style={{ color: "#9ca3af", fontSize: 14, marginTop: 12 }}>
-                AI prediction unavailable for this asset.
-              </p>
-            )}
-          </div>
-        )}
-
-        {!symbol && !isLoading && (
+        {!symbol && (
           <p style={{ textAlign: "center", color: "#9ca3af", marginTop: 48 }}>
             Enter a crypto symbol above to get started (e.g. BTC, ETH, SOL).
           </p>
+        )}
+
+        {/* Market data section */}
+        {symbol && (
+          <div style={{ marginTop: 24 }}>
+            {market.isLoading && (
+              <div style={skeletonStyle}>
+                <p style={{ margin: 0, color: "#6b7280" }}>Fetching market data…</p>
+              </div>
+            )}
+            {market.isError && (
+              <div style={errorStyle}>{market.error.message}</div>
+            )}
+            {market.data && <AssetCard asset={market.data} />}
+          </div>
+        )}
+
+        {/* AI prediction section — fires in parallel, has its own loader */}
+        {symbol && (
+          <div style={{ marginTop: 16 }}>
+            {prediction.isLoading && (
+              <div style={{ ...skeletonStyle, borderStyle: "dashed" }}>
+                <p style={{ margin: 0, color: "#6b7280" }}>
+                  Generating AI outlook… <span style={{ fontSize: 12 }}>(this takes ~15s)</span>
+                </p>
+              </div>
+            )}
+            {prediction.isError && (
+              <p style={{ color: "#9ca3af", fontSize: 14, marginTop: 4 }}>
+                AI outlook unavailable.
+              </p>
+            )}
+            {prediction.data && <PredictionCard prediction={prediction.data} />}
+          </div>
         )}
       </main>
     </div>
   );
 }
+
+const skeletonStyle: React.CSSProperties = {
+  padding: 20,
+  border: "1px solid #e5e7eb",
+  borderRadius: 10,
+  background: "#fff",
+  textAlign: "center",
+};
+
+const errorStyle: React.CSSProperties = {
+  padding: 14,
+  background: "#fef2f2",
+  border: "1px solid #fca5a5",
+  borderRadius: 8,
+  color: "#dc2626",
+};

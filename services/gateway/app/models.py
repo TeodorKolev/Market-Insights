@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 
@@ -28,6 +28,3 @@ class AIPrediction(BaseModel):
     model_used: str
 
 
-class MarketInsightResponse(BaseModel):
-    asset: AssetSnapshot
-    prediction: Optional[AIPrediction] = None

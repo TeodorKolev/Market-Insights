@@ -35,6 +35,8 @@ services:
     build:
       context: ./services/ai
     env_file: .env
+    environment:
+      CACHE_TTL_SECONDS: "3600"
     volumes:
       - ai-data:/app/data
     ports:

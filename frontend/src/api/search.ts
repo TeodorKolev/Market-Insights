@@ -1,14 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "./client";
-import type { MarketInsightResponse } from "./types";
+import type { AssetSnapshot, AIPrediction } from "./types";
 
-export function useMarketInsight(symbol: string | null) {
-  return useQuery<MarketInsightResponse, Error>({
-    queryKey: ["market-insight", symbol],
-    queryFn: () =>
-      apiFetch<MarketInsightResponse>(`/api/search?symbol=${encodeURIComponent(symbol!)}`),
+export function useMarketData(symbol: string | null) {
+  return useQuery<AssetSnapshot, Error>({
+    queryKey: ["market", symbol],
+    queryFn: () => apiFetch<AssetSnapshot>(`/api/market/${encodeURIComponent(symbol!)}`),
     enabled: !!symbol,
     retry: 1,
-    staleTime: 60_000, // 1 min — respect the 2-min backend cache
+    staleTime: 60_000,
+  });
+}
+
+export function usePrediction(symbol: string | null) {
+  return useQuery<AIPrediction, Error>({
+    queryKey: ["prediction", symbol],
+    queryFn: () => apiFetch<AIPrediction>(`/api/predict/${encodeURIComponent(symbol!)}`),
+    enabled: !!symbol,
+    retry: 0,
+    staleTime: 55 * 60_000,
   });
 }
