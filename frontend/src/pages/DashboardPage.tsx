@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { User } from "oidc-client-ts";
 import { SearchForm } from "../components/SearchForm";
-import { AssetCard } from "../components/AssetCard";
-import { PredictionCard } from "../components/PredictionCard";
+import { AssetCard, AssetCardSkeleton } from "../components/AssetCard";
+import { PredictionCard, PredictionCardSkeleton } from "../components/PredictionCard";
 import { useMarketData, usePrediction } from "../api/search";
 import { userManager } from "../auth/oidc";
 
 interface Props {
   user: User;
 }
+
+const QUICK_SYMBOLS = ["BTC", "ETH", "SOL", "BNB", "XRP"];
 
 export function DashboardPage({ user }: Props) {
   const [symbol, setSymbol] = useState<string | null>(null);
@@ -17,77 +19,78 @@ export function DashboardPage({ user }: Props) {
   const prediction = usePrediction(market.data ?? null);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb" }}>
-      <header
-        style={{
-          background: "#1e293b",
-          color: "#fff",
-          padding: "12px 24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <h1 style={{ margin: 0, fontSize: 20 }}>Market Insights</h1>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span style={{ fontSize: 14 }}>
-            {user.profile.given_name ?? user.profile.preferred_username}
-          </span>
-          <button
-            onClick={() => userManager.signoutRedirect()}
-            style={{
-              padding: "6px 14px",
-              borderRadius: 6,
-              border: "1px solid #94a3b8",
-              background: "transparent",
-              color: "#fff",
-              cursor: "pointer",
-              fontSize: 13,
-            }}
-          >
-            Sign out
-          </button>
+    <div className="min-h-screen bg-slate-900">
+      <header className="sticky top-0 z-10 border-b border-slate-700/60 bg-slate-900/90 backdrop-blur-sm">
+        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">📊</span>
+            <h1 className="text-white font-semibold text-base">Market Insights</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-slate-400 text-sm hidden sm:block">
+              {user.profile.given_name ?? user.profile.preferred_username}
+            </span>
+            <button
+              onClick={() => userManager.signoutRedirect()}
+              className="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 text-sm hover:bg-slate-700 hover:border-slate-500 active:bg-slate-600 transition-colors"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
-      <main style={{ maxWidth: 640, margin: "40px auto", padding: "0 16px" }}>
-        <SearchForm onSearch={setSymbol} isLoading={market.isLoading} />
+      <div className="bg-gradient-to-b from-slate-800 to-slate-900 pt-10 pb-8 px-4">
+        <div className="max-w-xl mx-auto text-center mb-6">
+          <h2 className="text-2xl font-bold text-white mb-1">Crypto Market Insights</h2>
+          <p className="text-slate-400 text-sm">Real-time prices · AI-powered outlooks</p>
+        </div>
+        <div className="max-w-xl mx-auto">
+          <SearchForm onSearch={setSymbol} isLoading={market.isLoading} />
+          {!symbol && (
+            <div className="flex items-center justify-center gap-2 mt-4 flex-wrap">
+              {QUICK_SYMBOLS.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setSymbol(s)}
+                  className="px-3 py-1 rounded-full bg-slate-700 text-slate-300 text-xs font-medium hover:bg-slate-600 hover:text-white transition-colors border border-slate-600"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
+      <main className="max-w-xl mx-auto px-4 pb-16">
         {!symbol && (
-          <p style={{ textAlign: "center", color: "#9ca3af", marginTop: 48 }}>
-            Enter a crypto symbol above to get started (e.g. BTC, ETH, SOL).
-          </p>
-        )}
-
-        {/* Market data section */}
-        {symbol && (
-          <div style={{ marginTop: 24 }}>
-            {market.isLoading && (
-              <div style={skeletonStyle}>
-                <p style={{ margin: 0, color: "#6b7280" }}>Fetching market data…</p>
-              </div>
-            )}
-            {market.isError && (
-              <div style={errorStyle}>{market.error.message}</div>
-            )}
-            {market.data && <AssetCard asset={market.data} />}
+          <div className="text-center mt-10">
+            <p className="text-slate-500 text-sm">
+              Enter a symbol or pick one above to get started.
+            </p>
           </div>
         )}
 
-        {/* AI prediction section — fires in parallel, has its own loader */}
         {symbol && (
-          <div style={{ marginTop: 16 }}>
-            {prediction.isLoading && (
-              <div style={{ ...skeletonStyle, borderStyle: "dashed" }}>
-                <p style={{ margin: 0, color: "#6b7280" }}>
-                  Generating AI outlook… <span style={{ fontSize: 12 }}>(this takes ~15s)</span>
-                </p>
+          <div className="space-y-4">
+            {market.isLoading && <AssetCardSkeleton />}
+            {market.isError && (
+              <div className="rounded-xl border border-red-800/60 bg-red-950/40 p-4 flex items-start gap-3">
+                <span className="text-red-400 text-lg shrink-0">⚠</span>
+                <div>
+                  <p className="text-red-400 font-medium text-sm">Failed to fetch market data</p>
+                  <p className="text-red-500/70 text-xs mt-1">{market.error.message}</p>
+                </div>
               </div>
             )}
+            {market.data && <AssetCard asset={market.data} />}
+
+            {prediction.isLoading && <PredictionCardSkeleton />}
             {prediction.isError && (
-              <p style={{ color: "#9ca3af", fontSize: 14, marginTop: 4 }}>
-                AI outlook unavailable.
-              </p>
+              <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4 text-center">
+                <p className="text-slate-500 text-sm">AI outlook unavailable</p>
+              </div>
             )}
             {prediction.data && <PredictionCard prediction={prediction.data} />}
           </div>
@@ -96,19 +99,3 @@ export function DashboardPage({ user }: Props) {
     </div>
   );
 }
-
-const skeletonStyle: React.CSSProperties = {
-  padding: 20,
-  border: "1px solid #e5e7eb",
-  borderRadius: 10,
-  background: "#fff",
-  textAlign: "center",
-};
-
-const errorStyle: React.CSSProperties = {
-  padding: 14,
-  background: "#fef2f2",
-  border: "1px solid #fca5a5",
-  borderRadius: 8,
-  color: "#dc2626",
-};
