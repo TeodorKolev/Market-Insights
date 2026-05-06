@@ -3,13 +3,13 @@ import type { User } from "oidc-client-ts";
 import { userManager } from "./auth/oidc";
 import { DashboardPage } from "./pages/DashboardPage";
 import { CallbackPage } from "./pages/CallbackPage";
+import { Spinner } from "./components/Spinner";
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
   const isCallback = window.location.pathname === "/callback";
 
-  // All hooks must be called before any early returns
   useEffect(() => {
     if (isCallback) return;
     userManager.getUser().then((u) => {
@@ -29,21 +29,15 @@ export default function App() {
     if (user === null) userManager.signinRedirect();
   }, [user]);
 
-  // Early returns after all hooks
   if (isCallback) return <CallbackPage />;
 
-  if (user === undefined) {
+  if (user === undefined || user === null) {
     return (
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <p>Loading…</p>
-      </div>
-    );
-  }
-
-  if (user === null) {
-    return (
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <p>Redirecting to login…</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-900 gap-4">
+        <Spinner className="w-10 h-10 text-blue-400" />
+        <p className="text-slate-400 text-sm">
+          {user === null ? "Redirecting to login…" : "Loading…"}
+        </p>
       </div>
     );
   }
