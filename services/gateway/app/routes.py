@@ -1,6 +1,6 @@
 import json
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from .auth import verify_token
 from .models import AssetSnapshot, AIPrediction
@@ -30,6 +30,7 @@ async def health():
 @router.get("/api/search/{symbol}")
 async def search(
     symbol: str,
+    request: Request,
     _token: dict = Depends(verify_token),
 ):
     async def event_stream():
@@ -46,6 +47,10 @@ async def search(
             return
         asset = AssetSnapshot.model_validate(resp.json())
         yield _sse("market", asset.model_dump_json())
+
+        # Don't call Gemini if the client already disconnected
+        if await request.is_disconnected():
+            return
 
         # Step 2 — pass asset directly to Service C (no second Service B call)
         try:
