@@ -1,6 +1,8 @@
 import json
 from datetime import datetime, timezone
 import google.generativeai as genai
+import google.api_core.exceptions as google_exceptions
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception
 from .models import AssetSnapshot, AIPrediction
 from .settings import settings
 
@@ -27,6 +29,25 @@ Respond with valid JSON only (no markdown), using this exact structure:
 """
 
 
+def _is_retryable(exc: BaseException) -> bool:
+    return isinstance(exc, (
+        google_exceptions.ResourceExhausted,   # 429 rate limit
+        google_exceptions.ServiceUnavailable,  # 503
+        google_exceptions.DeadlineExceeded,    # timeout
+        google_exceptions.InternalServerError, # 500
+    ))
+
+
+@retry(
+    retry=retry_if_exception(_is_retryable),
+    wait=wait_exponential(multiplier=1, min=2, max=30),
+    stop=stop_after_attempt(3),
+    reraise=True,
+)
+async def _call_gemini(prompt: str):
+    return await _model.generate_content_async(prompt)
+
+
 async def generate_prediction(asset: AssetSnapshot) -> AIPrediction:
     prompt = _PROMPT_TEMPLATE.format(
         name=asset.name,
@@ -39,10 +60,9 @@ async def generate_prediction(asset: AssetSnapshot) -> AIPrediction:
         low_24h=asset.low_24h,
     )
 
-    response = await _model.generate_content_async(prompt)
+    response = await _call_gemini(prompt)
     text = response.text.strip()
 
-    # Strip markdown code fences if present
     if text.startswith("```"):
         text = text.split("```")[1]
         if text.startswith("json"):

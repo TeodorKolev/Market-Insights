@@ -158,38 +158,35 @@ npm run dev
 HTTP 200  {"status": "ok"}
 ```
 
-### GET /api/search?symbol=BTC (gateway — requires Bearer token)
+### GET /api/search/{symbol} (gateway — requires Bearer token)
+
+Returns a Server-Sent Events stream. Two events are emitted in sequence:
 
 ```bash
 curl -H "Authorization: Bearer <token>" \
-  "http://localhost:8000/api/search?symbol=BTC"
+  -H "Accept: text/event-stream" \
+  "http://localhost:8000/api/search/BTC"
 ```
 
-Response:
-```json
-{
-  "asset": {
-    "symbol": "BTC",
-    "coingecko_id": "bitcoin",
-    "name": "Bitcoin",
-    "current_price": 65432.10,
-    "price_change_24h": -123.45,
-    "price_change_pct_24h": -0.19,
-    "market_cap": 1285000000000,
-    "volume_24h": 23400000000,
-    "high_24h": 66100.00,
-    "low_24h": 64800.00,
-    "last_updated": "2025-05-05T12:00:00Z"
-  },
-  "prediction": {
-    "symbol": "BTC",
-    "sentiment": "neutral",
-    "summary": "Bitcoin shows modest consolidation near $65k...",
-    "disclaimer": "AI-generated analysis. Not financial advice.",
-    "generated_at": "2025-05-05T12:00:00Z",
-    "model_used": "gemini-2.0-flash-lite"
-  }
-}
+Stream:
+```
+event: market
+data: {"symbol":"BTC","coingecko_id":"bitcoin","name":"Bitcoin","current_price":65432.10,...}
+
+event: prediction
+data: {"symbol":"BTC","sentiment":"neutral","summary":"Bitcoin shows modest consolidation...","disclaimer":"AI-generated analysis. Not financial advice.","generated_at":"2025-05-05T12:00:00Z","model_used":"gemini-2.0-flash-lite"}
+```
+
+On error:
+```
+event: error
+data: {"detail": "Asset 'XYZ' not found"}
+```
+
+On AI failure only (market data still delivered):
+```
+event: prediction_error
+data: {"detail": "AI prediction timed out"}
 ```
 
 ### GET /market/{symbol} (Service B — internal, no auth)

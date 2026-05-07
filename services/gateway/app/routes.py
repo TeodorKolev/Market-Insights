@@ -1,5 +1,7 @@
+import json
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from .auth import verify_token
 from .models import AssetSnapshot, AIPrediction
 from .settings import settings
@@ -16,13 +18,8 @@ def get_client() -> httpx.AsyncClient:
     return _http_client
 
 
-async def _get_asset(client: httpx.AsyncClient, symbol: str) -> AssetSnapshot:
-    resp = await client.get(f"{settings.market_service_url}/market/{symbol}")
-    if resp.status_code == 404:
-        raise HTTPException(status_code=404, detail=f"Asset '{symbol}' not found")
-    if resp.status_code != 200:
-        raise HTTPException(status_code=502, detail="Market service error")
-    return AssetSnapshot.model_validate(resp.json())
+def _sse(event: str, data: str) -> str:
+    return f"event: {event}\ndata: {data}\n\n"
 
 
 @router.get("/health")
@@ -30,29 +27,45 @@ async def health():
     return {"status": "ok"}
 
 
-@router.get("/api/market/{symbol}", response_model=AssetSnapshot)
-async def get_market(
+@router.get("/api/search/{symbol}")
+async def search(
     symbol: str,
     _token: dict = Depends(verify_token),
 ):
-    return await _get_asset(get_client(), symbol.upper())
+    async def event_stream():
+        client = get_client()
+        symbol_upper = symbol.upper()
 
+        # Step 1 — fetch market data from Service B
+        resp = await client.get(f"{settings.market_service_url}/market/{symbol_upper}")
+        if resp.status_code == 404:
+            yield _sse("error", json.dumps({"detail": f"Asset '{symbol_upper}' not found"}))
+            return
+        if resp.status_code != 200:
+            yield _sse("error", json.dumps({"detail": "Market service error"}))
+            return
+        asset = AssetSnapshot.model_validate(resp.json())
+        yield _sse("market", asset.model_dump_json())
 
-@router.get("/api/predict/{symbol}", response_model=AIPrediction)
-async def get_prediction(
-    symbol: str,
-    _token: dict = Depends(verify_token),
-):
-    client = get_client()
-    asset = await _get_asset(client, symbol.upper())
-    try:
-        resp = await client.post(
-            f"{settings.ai_service_url}/predict",
-            json=asset.model_dump(mode="json"),
-            timeout=60.0,
-        )
-        if resp.status_code == 200:
-            return AIPrediction.model_validate(resp.json())
-        raise HTTPException(status_code=502, detail="AI service error")
-    except httpx.TimeoutException:
-        raise HTTPException(status_code=504, detail="AI prediction timed out")
+        # Step 2 — pass asset directly to Service C (no second Service B call)
+        try:
+            ai_resp = await client.post(
+                f"{settings.ai_service_url}/predict",
+                json=asset.model_dump(mode="json"),
+                timeout=60.0,
+            )
+            if ai_resp.status_code == 200:
+                prediction = AIPrediction.model_validate(ai_resp.json())
+                yield _sse("prediction", prediction.model_dump_json())
+            else:
+                yield _sse("prediction_error", json.dumps({"detail": "AI service error"}))
+        except httpx.TimeoutException:
+            yield _sse("prediction_error", json.dumps({"detail": "AI prediction timed out"}))
+        except Exception:
+            yield _sse("prediction_error", json.dumps({"detail": "AI service unavailable"}))
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

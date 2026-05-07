@@ -3,7 +3,7 @@ import { User } from "oidc-client-ts";
 import { SearchForm } from "../components/SearchForm";
 import { AssetCard, AssetCardSkeleton } from "../components/AssetCard";
 import { PredictionCard, PredictionCardSkeleton } from "../components/PredictionCard";
-import { useMarketData, usePrediction } from "../api/search";
+import { useSearch } from "../api/search";
 import { userManager } from "../auth/oidc";
 
 interface Props {
@@ -15,8 +15,8 @@ const QUICK_SYMBOLS = ["BTC", "ETH", "SOL", "BNB", "XRP"];
 export function DashboardPage({ user }: Props) {
   const [symbol, setSymbol] = useState<string | null>(null);
 
-  const market = useMarketData(symbol);
-  const prediction = usePrediction(symbol);
+  const { market, prediction, marketLoading, predictionLoading, marketError, predictionError } =
+    useSearch(symbol);
 
   return (
     <div className="min-h-screen bg-slate-900">
@@ -46,7 +46,7 @@ export function DashboardPage({ user }: Props) {
           <p className="text-slate-400 text-sm">Real-time prices · AI-powered outlooks</p>
         </div>
         <div className="max-w-xl mx-auto">
-          <SearchForm onSearch={setSymbol} isLoading={market.isLoading} />
+          <SearchForm onSearch={setSymbol} isLoading={marketLoading} />
           {!symbol && (
             <div className="flex items-center justify-center gap-2 mt-4 flex-wrap">
               {QUICK_SYMBOLS.map((s) => (
@@ -74,25 +74,25 @@ export function DashboardPage({ user }: Props) {
 
         {symbol && (
           <div className="space-y-4">
-            {market.isLoading && <AssetCardSkeleton />}
-            {market.isError && (
+            {marketLoading && <AssetCardSkeleton />}
+            {marketError && (
               <div className="rounded-xl border border-red-800/60 bg-red-950/40 p-4 flex items-start gap-3">
                 <span className="text-red-400 text-lg shrink-0">⚠</span>
                 <div>
                   <p className="text-red-400 font-medium text-sm">Failed to fetch market data</p>
-                  <p className="text-red-500/70 text-xs mt-1">{market.error.message}</p>
+                  <p className="text-red-500/70 text-xs mt-1">{marketError}</p>
                 </div>
               </div>
             )}
-            {market.data && <AssetCard asset={market.data} />}
+            {market && <AssetCard asset={market} />}
 
-            {prediction.isLoading && <PredictionCardSkeleton />}
-            {prediction.isError && (
+            {predictionLoading && <PredictionCardSkeleton />}
+            {predictionError && (
               <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4 text-center">
                 <p className="text-slate-500 text-sm">AI outlook unavailable</p>
               </div>
             )}
-            {prediction.data && <PredictionCard prediction={prediction.data} />}
+            {prediction && <PredictionCard prediction={prediction} />}
           </div>
         )}
       </main>
