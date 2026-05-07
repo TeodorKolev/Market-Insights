@@ -80,6 +80,26 @@ export function useSearch(symbol: string | null): SearchState {
               }));
             }
           },
+          async onopen(response) {
+            if (response.status === 401 || response.status === 403) {
+              setState((s) => ({
+                ...s,
+                marketLoading: false,
+                predictionLoading: false,
+                marketError: "Session expired — please sign in again.",
+              }));
+              throw new Error("unauthorized");
+            }
+            if (!response.ok) {
+              setState((s) => ({
+                ...s,
+                marketLoading: false,
+                predictionLoading: false,
+                marketError: `Server error (${response.status})`,
+              }));
+              throw new Error("server_error");
+            }
+          },
           onerror(err) {
             if ((err as Error).name !== "AbortError") {
               setState((s) => ({

@@ -12,7 +12,8 @@ export const userManager = new UserManager({
   response_type: "code",
   scope: "openid profile email",
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
-  automaticSilentRenew: false,
+  automaticSilentRenew: true,
+  accessTokenExpiringNotificationTimeInSeconds: 60,
 });
 
 export async function getAccessToken(): Promise<string | null> {

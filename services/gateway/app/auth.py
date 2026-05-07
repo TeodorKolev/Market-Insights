@@ -5,28 +5,19 @@ from jose import JWTError, jwt
 from .settings import settings
 
 _jwks_cache: dict | None = None
-_oidc_config_cache: dict | None = None
 
 bearer_scheme = HTTPBearer()
-
-
-async def _get_oidc_config() -> dict:
-    global _oidc_config_cache
-    if _oidc_config_cache is None:
-        url = f"{settings.keycloak_issuer}/.well-known/openid-configuration"
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url)
-            resp.raise_for_status()
-            _oidc_config_cache = resp.json()
-    return _oidc_config_cache
 
 
 async def _get_jwks() -> dict:
     global _jwks_cache
     if _jwks_cache is None:
-        config = await _get_oidc_config()
+        # Construct JWKS URI from the internal issuer URL directly — avoids
+        # fetching the discovery doc whose returned URLs use the public hostname
+        # (localhost:8080) which is not reachable from inside the container.
+        jwks_uri = f"{settings.keycloak_issuer}/protocol/openid-connect/certs"
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(config["jwks_uri"])
+            resp = await client.get(jwks_uri)
             resp.raise_for_status()
             _jwks_cache = resp.json()
     return _jwks_cache
@@ -49,7 +40,8 @@ async def verify_token(
             token,
             jwks,
             algorithms=["RS256"],
-            options={"verify_aud": False},
+            audience="account",
+            issuer=settings.keycloak_issuer_public,
         )
         return payload
     except JWTError:
@@ -61,7 +53,8 @@ async def verify_token(
                 token,
                 jwks,
                 algorithms=["RS256"],
-                options={"verify_aud": False},
+                audience="account",
+                issuer=settings.keycloak_issuer_public,
             )
             return payload
         except JWTError as exc:
