@@ -4,17 +4,7 @@ A full-stack market data app. Users sign in via Keycloak, search for a crypto as
 
 ## Architecture
 
-```
-Browser (React + Vite, :5173)
-  │  Authorization Code + PKCE
-  ▼
-Keycloak (:8080)  ─── issues JWT
-  │
-  ▼
-Service A — API Gateway (:8000)  validates JWT, fans out
-  ├── Service B — Market Data (:8001)  CoinGecko + SQLite cache
-  └── Service C — AI Prediction (:8002)  Gemini + SQLite cache
-```
+![Architecture](market_insights.svg)
 
 | Component | Technology |
 |---|---|
