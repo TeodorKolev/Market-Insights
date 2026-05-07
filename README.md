@@ -104,7 +104,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 mkdir -p data
 GEMINI_API_KEY=your_key \
-GEMINI_MODEL=gemini-2.0-flash-lite \
+GEMINI_MODEL=gemini-3.1-flash-lite-preview \
 DATABASE_URL=sqlite+aiosqlite:///./data/ai.db \
 uvicorn app.main:app --port 8002 --reload
 ```
@@ -143,7 +143,7 @@ npm run dev
 | `COINGECKO_API_KEY` | market | Demo API key |
 | `CACHE_TTL_SECONDS` | market | Market data cache TTL (default: 120) |
 | `GEMINI_API_KEY` | ai | Gemini API key |
-| `GEMINI_MODEL` | ai | Model name (default: `gemini-2.0-flash-lite`) |
+| `GEMINI_MODEL` | ai | Model name (default: `gemini-3.1-flash-lite-preview`) |
 | `VITE_KEYCLOAK_ISSUER` | frontend | Keycloak issuer (browser-visible) |
 | `VITE_KEYCLOAK_CLIENT_ID` | frontend | OIDC client ID |
 | `VITE_API_BASE_URL` | frontend | Gateway URL |
@@ -174,7 +174,7 @@ event: market
 data: {"symbol":"BTC","coingecko_id":"bitcoin","name":"Bitcoin","current_price":65432.10,...}
 
 event: prediction
-data: {"symbol":"BTC","sentiment":"neutral","summary":"Bitcoin shows modest consolidation...","disclaimer":"AI-generated analysis. Not financial advice.","generated_at":"2025-05-05T12:00:00Z","model_used":"gemini-2.0-flash-lite"}
+data: {"symbol":"BTC","sentiment":"neutral","summary":"Bitcoin shows modest consolidation...","disclaimer":"AI-generated analysis. Not financial advice.","generated_at":"2025-05-05T12:00:00Z","model_used":"gemini-3.1-flash-lite-preview"}
 ```
 
 On error:
