@@ -2,6 +2,7 @@
   "realm": "market-insights",
   "enabled": true,
   "displayName": "Market Insights",
+  "sslRequired": "none",
   "accessTokenLifespan": 1800,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
