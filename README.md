@@ -206,6 +206,53 @@ The `market-insights` realm and `testuser` are automatically imported from `keyc
 
 ---
 
+## Running the tests
+
+Tests run **locally** — no Docker required. All external services (Keycloak, CoinGecko, Gemini) are mocked.
+
+### Backend
+
+Each service has its own virtualenv. Use Python 3.13 (`pydantic-core` does not support 3.14 yet).
+
+**First-time setup:**
+```bash
+cd services/<gateway|market|ai>
+/usr/local/bin/python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+**Run tests:**
+```bash
+cd services/gateway && source .venv/bin/activate && python -m pytest
+cd services/market  && source .venv/bin/activate && python -m pytest
+cd services/ai      && source .venv/bin/activate && python -m pytest
+```
+
+| Service | Tests | What is covered |
+|---|---|---|
+| gateway | 10 | auth (missing/invalid token, Keycloak unreachable), SSE stream (market + prediction events, error events, AI timeout) |
+| market | 15 | routes (cache hit/miss, 404, 502), cache TTL, CoinGecko response parsing |
+| ai | 15 | routes (cache hit/miss, 502), cache TTL, Gemini response parsing (valid JSON, markdown-wrapped, invalid, unknown sentiment) |
+
+### Frontend
+
+```bash
+cd frontend
+npm test          # single run
+npm run test:watch  # re-runs on file save
+```
+
+| File | Tests | What is covered |
+|---|---|---|
+| `Spinner.test.tsx` | 4 | renders, size classes, animate-spin |
+| `AssetCard.test.tsx` | 10 | price formatting, positive/negative change badge, large-number suffixes, skeleton |
+| `PredictionCard.test.tsx` | 11 | all three sentiments, summary/disclaimer/model, skeleton |
+| `SearchForm.test.tsx` | 6 | submit, uppercase trim, validation error, loading state |
+| `useSearch.test.tsx` | 9 | loading state, market/prediction events, error/prediction_error events, 401, symbol change, reset to null |
+
+---
+
 ## AWS Deployment Notes
 
 - All Dockerfiles use multi-stage builds — push images directly to ECR

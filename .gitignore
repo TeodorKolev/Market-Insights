@@ -11,6 +11,8 @@ venv/
 dist/
 build/
 .pytest_cache/
+.coverage
+htmlcov/
 
 # SQLite databases
 *.db
@@ -21,6 +23,7 @@ build/
 node_modules/
 frontend/dist/
 frontend/.env
+frontend/coverage/
 
 # Claude Code
 .claude/
